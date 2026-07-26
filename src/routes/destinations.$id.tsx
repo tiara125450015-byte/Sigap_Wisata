@@ -1,14 +1,14 @@
 import { createFileRoute, Link, useRouter, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SigapLayout } from "@/components/SigapLayout";
-import { crowdMeta, destinations, formatIDR, type Destination } from "@/lib/mock-data";
+import { crowdMeta, destinations, formatIDR, quotaMeta, quotaStatus, type Destination } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { addBooking } from "@/lib/session";
 import { toast } from "sonner";
-import { AlertTriangle, Cloud, MapPin, ShieldCheck, Ticket, Users, Utensils, Wrench } from "lucide-react";
+import { AlertTriangle, ClipboardList, Cloud, MapPin, ShieldCheck, Ticket, Users, Utensils, Wrench } from "lucide-react";
 
 export const Route = createFileRoute("/destinations/$id")({
   head: ({ params }) => {
@@ -46,6 +46,7 @@ function DestDetail() {
     weatherNote?: string;
     facilities?: Destination["facilities"];
     menu?: Destination["menu"];
+    bookingsSummary?: { total: number; paid: number; pending: number; revenue: number };
     updatedAt?: string;
   }>(null);
 
@@ -60,6 +61,7 @@ function DestDetail() {
       ...base.crowd,
       capacity: override?.capacity ?? base.crowd.capacity,
       occupancy: override?.occupancy ?? base.crowd.occupancy,
+      bookedToday: override?.bookingsSummary?.total ?? base.crowd.bookedToday,
       updatedAt: override?.updatedAt
         ? new Date(override.updatedAt).toLocaleTimeString("id-ID")
         : base.crowd.updatedAt,
@@ -81,6 +83,7 @@ function DestDetail() {
     },
   };
 
+
   useEffect(() => {
     let alive = true;
     fetch(`/api/public/destinations/${base.id}`)
@@ -97,6 +100,9 @@ function DestDetail() {
   const router = useRouter();
   const c = crowdMeta[d.crowd.level];
   const pct = Math.round((d.crowd.occupancy / d.crowd.capacity) * 100);
+  const quota = quotaStatus(d.crowd.bookedToday, d.crowd.capacity);
+  const qm = quotaMeta[quota.level];
+
   const [open, setOpen] = useState(false);
   const [visitors, setVisitors] = useState(2);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -155,15 +161,32 @@ function DestDetail() {
               </div>
             </div>
 
+            {/* Peringatan sisa kuota harian */}
+            <div className={`mt-6 flex flex-col gap-2 rounded-2xl p-4 ring-1 sm:flex-row sm:items-center sm:justify-between ${qm.bg} ${qm.ring}`}>
+              <div className="flex items-start gap-2">
+                <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${qm.text}`} />
+                <div>
+                  <div className={`text-sm font-semibold ${qm.text}`}>{quota.label} — Kuota Wisatawan Hari Ini</div>
+                  <div className="text-xs text-muted-foreground">{quota.message}</div>
+                </div>
+              </div>
+              <div className="text-left sm:text-right">
+                <div className={`text-2xl font-extrabold ${qm.text}`}>{quota.remaining.toLocaleString("id-ID")}</div>
+                <div className="text-[11px] text-muted-foreground">sisa kuota · terisi {quota.pct}%</div>
+              </div>
+            </div>
+
             {/* Live stats */}
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
+            <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               <div className={`rounded-2xl p-4 ring-1 ${c.color} ${c.ring}`}>
                 <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
-                  <Users className="h-3.5 w-3.5" /> Kepadatan Realtime
+                  <Users className="h-3.5 w-3.5" /> Sedang Berkunjung
                 </div>
-                <div className={`mt-1 text-2xl font-bold ${c.text}`}>{c.label}</div>
+                <div className={`mt-1 text-2xl font-bold ${c.text}`}>
+                  {d.crowd.occupancy.toLocaleString("id-ID")} <span className="text-sm font-semibold">orang</span>
+                </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  {d.crowd.occupancy.toLocaleString("id-ID")} / {d.crowd.capacity.toLocaleString("id-ID")} pengunjung · {pct}%
+                  Kepadatan: {c.label} · {pct}% dari {d.crowd.capacity.toLocaleString("id-ID")}
                 </div>
                 <div className="mt-2 h-1.5 w-full rounded-full bg-background/60">
                   <div className={`h-full rounded-full ${c.text.replace("text-", "bg-")}`} style={{ width: `${Math.min(100, pct)}%` }} />
@@ -172,6 +195,24 @@ function DestDetail() {
                   Sumber: MobileNet-SSD gerbang tiket · {d.crowd.updatedAt}
                 </div>
               </div>
+              <div className="rounded-2xl bg-brand-accent/5 p-4 ring-1 ring-brand-accent/20">
+                <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+                  <ClipboardList className="h-3.5 w-3.5" /> Sudah Booking Hari Ini
+                </div>
+                <div className="mt-1 text-2xl font-bold text-brand-accent">
+                  {d.crowd.bookedToday.toLocaleString("id-ID")} <span className="text-sm font-semibold">orang</span>
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {quota.pct}% dari kuota harian {d.crowd.capacity.toLocaleString("id-ID")} orang
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-background/60">
+                  <div className="h-full rounded-full bg-brand-accent" style={{ width: `${Math.min(100, quota.pct)}%` }} />
+                </div>
+                <div className="mt-2 text-[10px] text-muted-foreground">
+                  Booking belum tentu hadir — {Math.max(0, d.crowd.bookedToday - d.crowd.occupancy).toLocaleString("id-ID")} belum check-in
+                </div>
+              </div>
+
               <div className="rounded-2xl bg-primary/5 p-4 ring-1 ring-primary/10">
                 <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
                   <Cloud className="h-3.5 w-3.5" /> Cuaca Terkini
@@ -199,15 +240,20 @@ function DestDetail() {
                 </div>
                 <div className="mt-1 text-2xl font-bold">{formatIDR(d.ticketPrice)}</div>
                 <div className="text-xs text-muted-foreground">/ orang · harga resmi</div>
+                <div className={`mt-1 text-xs font-semibold ${qm.text}`}>
+                  Sisa kuota hari ini: {quota.remaining.toLocaleString("id-ID")} orang
+                </div>
                 <Button
+                  disabled={quota.remaining === 0}
                   className="mt-3 w-full bg-brand text-brand-foreground hover:bg-brand/90"
                   onClick={() => {
                     setTicket(null);
                     setOpen(true);
                   }}
                 >
-                  Pesan Sekarang
+                  {quota.remaining === 0 ? "Kuota Hari Ini Penuh" : "Pesan Sekarang"}
                 </Button>
+
               </div>
             </div>
 
@@ -275,8 +321,10 @@ function DestDetail() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="v">Jumlah Pengunjung</Label>
-                  <Input id="v" type="number" min={1} max={20} value={visitors} onChange={(e) => setVisitors(Math.max(1, +e.target.value || 1))} />
+                  <Input id="v" type="number" min={1} max={Math.min(20, quota.remaining)} value={visitors} onChange={(e) => setVisitors(Math.min(Math.min(20, quota.remaining), Math.max(1, +e.target.value || 1)))} />
+                  <p className={`text-[11px] ${qm.text}`}>Sisa kuota hari ini {quota.remaining.toLocaleString("id-ID")} orang (maks. 20 per transaksi).</p>
                 </div>
+
                 <div className="rounded-lg bg-muted p-3 text-sm">
                   <div className="flex justify-between"><span>Tiket ({visitors} × {formatIDR(d.ticketPrice)})</span><span>{formatIDR(total)}</span></div>
                   <div className="mt-1 flex justify-between font-semibold"><span>Total</span><span className="text-brand">{formatIDR(total)}</span></div>
