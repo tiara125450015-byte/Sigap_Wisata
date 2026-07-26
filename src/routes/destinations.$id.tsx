@@ -321,8 +321,10 @@ function DestDetail() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="v">Jumlah Pengunjung</Label>
-                  <Input id="v" type="number" min={1} max={20} value={visitors} onChange={(e) => setVisitors(Math.max(1, +e.target.value || 1))} />
+                  <Input id="v" type="number" min={1} max={Math.min(20, quota.remaining)} value={visitors} onChange={(e) => setVisitors(Math.min(Math.min(20, quota.remaining), Math.max(1, +e.target.value || 1)))} />
+                  <p className={`text-[11px] ${qm.text}`}>Sisa kuota hari ini {quota.remaining.toLocaleString("id-ID")} orang (maks. 20 per transaksi).</p>
                 </div>
+
                 <div className="rounded-lg bg-muted p-3 text-sm">
                   <div className="flex justify-between"><span>Tiket ({visitors} × {formatIDR(d.ticketPrice)})</span><span>{formatIDR(total)}</span></div>
                   <div className="mt-1 flex justify-between font-semibold"><span>Total</span><span className="text-brand">{formatIDR(total)}</span></div>
