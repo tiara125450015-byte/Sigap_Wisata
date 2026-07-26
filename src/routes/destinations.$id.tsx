@@ -211,6 +211,78 @@ function DestDetail() {
               </div>
             </div>
 
+            {/* Kuota & okupansi harian (prototipe) */}
+            {(() => {
+              const seed = d.id.split("").reduce((a, ch) => a + ch.charCodeAt(0), 0);
+              const booked = Math.min(
+                d.crowd.capacity,
+                Math.round(d.crowd.occupancy * (1.12 + ((seed % 18) / 100))),
+              );
+              const visiting = d.crowd.occupancy;
+              const remaining = Math.max(0, d.crowd.capacity - booked);
+              const remPct = Math.round((remaining / d.crowd.capacity) * 100);
+              const noShow = Math.max(0, booked - visiting);
+              const tone =
+                remPct <= 5
+                  ? { box: "bg-destructive/10 text-destructive ring-destructive/20", label: "Kuota hari ini habis / hampir habis" }
+                  : remPct <= 20
+                  ? { box: "bg-warn/15 text-warn ring-warn/20", label: "Sisa kuota terbatas" }
+                  : { box: "bg-success/10 text-success ring-success/20", label: "Kuota masih tersedia" };
+              return (
+                <div className="mt-4 rounded-2xl border border-border/70 bg-card p-4 md:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-lg font-semibold">
+                      <Users className="h-4 w-4 text-brand" /> Kuota & Kunjungan Hari Ini
+                    </h3>
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                      Prototipe
+                    </span>
+                  </div>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl bg-primary/5 p-4 ring-1 ring-primary/10">
+                      <div className="text-xs text-muted-foreground">Wisatawan Booking</div>
+                      <div className="mt-1 text-2xl font-bold">{booked.toLocaleString("id-ID")}</div>
+                      <div className="text-[11px] text-muted-foreground">tiket terjual untuk hari ini</div>
+                    </div>
+                    <div className="rounded-xl bg-brand/5 p-4 ring-1 ring-brand/10">
+                      <div className="text-xs text-muted-foreground">Sedang Berkunjung</div>
+                      <div className="mt-1 text-2xl font-bold text-brand">{visiting.toLocaleString("id-ID")}</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        terdeteksi di lokasi · {noShow.toLocaleString("id-ID")} belum check-in
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-muted/60 p-4 ring-1 ring-border/60">
+                      <div className="text-xs text-muted-foreground">Sisa Kuota</div>
+                      <div className="mt-1 text-2xl font-bold">{remaining.toLocaleString("id-ID")}</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        dari kapasitas {d.crowd.capacity.toLocaleString("id-ID")}/hari
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <div className="flex justify-between text-[11px] text-muted-foreground">
+                      <span>Terpakai {Math.min(100, 100 - remPct)}%</span>
+                      <span>Sisa {remPct}%</span>
+                    </div>
+                    <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-brand"
+                        style={{ width: `${Math.min(100, 100 - remPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className={`mt-4 flex items-start gap-2 rounded-xl p-3 text-xs ring-1 ${tone.box}`}>
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      <strong>{tone.label}</strong> — tersisa {remaining.toLocaleString("id-ID")} slot ({remPct}%)
+                      dari kapasitas harian yang diinput pengelola. Booking tidak menjamin kunjungan, jadi angka
+                      "sedang berkunjung" dihitung dari sensor gerbang.
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* Price transparency */}
             <div className="mt-8 grid gap-6 md:grid-cols-2">
               <div>
