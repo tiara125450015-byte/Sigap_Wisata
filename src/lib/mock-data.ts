@@ -222,3 +222,55 @@ export const crowdMeta: Record<
 
 export const formatIDR = (n: number) =>
   new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
+
+export type QuotaStatus = {
+  remaining: number;
+  pct: number;
+  level: "aman" | "terbatas" | "hampir_penuh" | "penuh";
+  label: string;
+  message: string;
+};
+
+/** Sisa kuota wisatawan hari ini = kapasitas harian (input pengelola) - total booking hari ini */
+export const quotaStatus = (bookedToday: number, capacity: number): QuotaStatus => {
+  const remaining = Math.max(0, capacity - bookedToday);
+  const pct = capacity ? Math.round((bookedToday / capacity) * 100) : 0;
+  if (remaining === 0)
+    return {
+      remaining,
+      pct,
+      level: "penuh",
+      label: "Kuota Penuh",
+      message: "Kuota wisatawan hari ini sudah penuh. Silakan pilih tanggal lain atau destinasi terdekat.",
+    };
+  if (pct >= 90)
+    return {
+      remaining,
+      pct,
+      level: "hampir_penuh",
+      label: "Hampir Penuh",
+      message: `Tersisa ${remaining.toLocaleString("id-ID")} kuota lagi untuk hari ini — segera booking sebelum habis.`,
+    };
+  if (pct >= 70)
+    return {
+      remaining,
+      pct,
+      level: "terbatas",
+      label: "Kuota Terbatas",
+      message: `Sisa kuota hari ini ${remaining.toLocaleString("id-ID")} wisatawan dari kapasitas ${capacity.toLocaleString("id-ID")}.`,
+    };
+  return {
+    remaining,
+    pct,
+    level: "aman",
+    label: "Kuota Tersedia",
+    message: `Sisa kuota hari ini ${remaining.toLocaleString("id-ID")} dari ${capacity.toLocaleString("id-ID")} wisatawan.`,
+  };
+};
+
+export const quotaMeta: Record<QuotaStatus["level"], { bg: string; ring: string; text: string }> = {
+  aman: { bg: "bg-success/10", ring: "ring-success/30", text: "text-success" },
+  terbatas: { bg: "bg-brand-accent/10", ring: "ring-brand-accent/30", text: "text-brand-accent" },
+  hampir_penuh: { bg: "bg-warn/15", ring: "ring-warn/40", text: "text-warn" },
+  penuh: { bg: "bg-destructive/10", ring: "ring-destructive/40", text: "text-destructive" },
+};
