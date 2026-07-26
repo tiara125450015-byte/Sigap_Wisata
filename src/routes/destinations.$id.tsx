@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { addBooking } from "@/lib/session";
 import { toast } from "sonner";
-import { AlertTriangle, Cloud, MapPin, ShieldCheck, Ticket, Users, Utensils, Wrench } from "lucide-react";
+import { AlertTriangle, ClipboardList, Cloud, MapPin, ShieldCheck, Ticket, Users, Utensils, Wrench } from "lucide-react";
 
 export const Route = createFileRoute("/destinations/$id")({
   head: ({ params }) => {
