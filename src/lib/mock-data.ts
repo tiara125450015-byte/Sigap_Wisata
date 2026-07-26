@@ -12,7 +12,16 @@ export type Destination = {
   description: string;
   ticketPrice: number;
   rating: number;
-  crowd: { level: CrowdLevel; occupancy: number; capacity: number; updatedAt: string };
+  crowd: {
+    level: CrowdLevel;
+    /** wisatawan yang sedang berada di dalam destinasi (sensor gerbang) */
+    occupancy: number;
+    /** kuota kunjungan per hari yang diinput pengelola */
+    capacity: number;
+    /** total wisatawan yang sudah booking untuk hari ini */
+    bookedToday: number;
+    updatedAt: string;
+  };
   weather: {
     condition: string;
     temp: number;
@@ -40,7 +49,7 @@ export const destinations: Destination[] = [
       "Candi Buddha terbesar di dunia, warisan budaya UNESCO dengan pemandangan matahari terbit yang legendaris.",
     ticketPrice: 50000,
     rating: 4.8,
-    crowd: { level: "padat", occupancy: 3420, capacity: 4500, updatedAt: "2 menit lalu" },
+    crowd: { level: "padat", occupancy: 3420, capacity: 4500, bookedToday: 4010, updatedAt: "2 menit lalu" },
     weather: {
       condition: "Berawan",
       temp: 27,
@@ -72,7 +81,7 @@ export const destinations: Destination[] = [
       "Panorama tiga teluk berpasir putih, pink dan hitam. Salah satu Destinasi Super Prioritas.",
     ticketPrice: 150000,
     rating: 4.9,
-    crowd: { level: "sedang", occupancy: 180, capacity: 400, updatedAt: "5 menit lalu" },
+    crowd: { level: "sedang", occupancy: 180, capacity: 400, bookedToday: 265, updatedAt: "5 menit lalu" },
     weather: {
       condition: "Cerah Berawan",
       temp: 31,
@@ -100,7 +109,7 @@ export const destinations: Destination[] = [
     description: "Kawah aktif dengan lautan pasir dan sunrise ikonik dari Penanjakan.",
     ticketPrice: 34000,
     rating: 4.7,
-    crowd: { level: "sangat_padat", occupancy: 2850, capacity: 3000, updatedAt: "1 menit lalu" },
+    crowd: { level: "sangat_padat", occupancy: 2850, capacity: 3000, bookedToday: 2960, updatedAt: "1 menit lalu" },
     weather: {
       condition: "Kabut Tebal",
       temp: 9,
@@ -129,7 +138,7 @@ export const destinations: Destination[] = [
     description: "Pura di atas bongkahan karang laut dengan siluet sunset paling difoto di Bali.",
     ticketPrice: 75000,
     rating: 4.6,
-    crowd: { level: "padat", occupancy: 2100, capacity: 3500, updatedAt: "3 menit lalu" },
+    crowd: { level: "padat", occupancy: 2100, capacity: 3500, bookedToday: 2740, updatedAt: "3 menit lalu" },
     weather: { condition: "Cerah", temp: 29, source: "BMKG INA-WIS" },
     facilities: [
       { name: "Parkir Mobil", price: 10000, unit: "/mobil" },
@@ -152,7 +161,7 @@ export const destinations: Destination[] = [
     description: "Gugusan karst hijau di atas laut biru — surga tersembunyi di ujung timur Nusantara.",
     ticketPrice: 500000,
     rating: 4.95,
-    crowd: { level: "sepi", occupancy: 42, capacity: 200, updatedAt: "8 menit lalu" },
+    crowd: { level: "sepi", occupancy: 42, capacity: 200, bookedToday: 78, updatedAt: "8 menit lalu" },
     weather: { condition: "Cerah", temp: 30, source: "BMKG INA-WIS" },
     facilities: [
       { name: "Boat Charter", price: 3500000, unit: "/hari" },
@@ -175,7 +184,7 @@ export const destinations: Destination[] = [
     description: "Danau kawah belerang berwarna toska di kaki Gunung Patuha.",
     ticketPrice: 28000,
     rating: 4.4,
-    crowd: { level: "sedang", occupancy: 640, capacity: 1500, updatedAt: "4 menit lalu" },
+    crowd: { level: "sedang", occupancy: 640, capacity: 1500, bookedToday: 910, updatedAt: "4 menit lalu" },
     weather: {
       condition: "Kabut Ringan",
       temp: 16,
