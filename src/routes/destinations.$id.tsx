@@ -100,6 +100,9 @@ function DestDetail() {
   const router = useRouter();
   const c = crowdMeta[d.crowd.level];
   const pct = Math.round((d.crowd.occupancy / d.crowd.capacity) * 100);
+  const quota = quotaStatus(d.crowd.bookedToday, d.crowd.capacity);
+  const qm = quotaMeta[quota.level];
+
   const [open, setOpen] = useState(false);
   const [visitors, setVisitors] = useState(2);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
