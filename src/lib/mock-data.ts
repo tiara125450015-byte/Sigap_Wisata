@@ -12,16 +12,7 @@ export type Destination = {
   description: string;
   ticketPrice: number;
   rating: number;
-  crowd: {
-    level: CrowdLevel;
-    /** wisatawan yang sedang berada di dalam destinasi (sensor gerbang) */
-    occupancy: number;
-    /** kuota kunjungan per hari yang diinput pengelola */
-    capacity: number;
-    /** total wisatawan yang sudah booking untuk hari ini */
-    bookedToday: number;
-    updatedAt: string;
-  };
+  crowd: { level: CrowdLevel; occupancy: number; capacity: number; updatedAt: string };
   weather: {
     condition: string;
     temp: number;
@@ -49,7 +40,7 @@ export const destinations: Destination[] = [
       "Candi Buddha terbesar di dunia, warisan budaya UNESCO dengan pemandangan matahari terbit yang legendaris.",
     ticketPrice: 50000,
     rating: 4.8,
-    crowd: { level: "padat", occupancy: 3420, capacity: 4500, bookedToday: 4010, updatedAt: "2 menit lalu" },
+    crowd: { level: "padat", occupancy: 3420, capacity: 4500, updatedAt: "2 menit lalu" },
     weather: {
       condition: "Berawan",
       temp: 27,
@@ -81,7 +72,7 @@ export const destinations: Destination[] = [
       "Panorama tiga teluk berpasir putih, pink dan hitam. Salah satu Destinasi Super Prioritas.",
     ticketPrice: 150000,
     rating: 4.9,
-    crowd: { level: "sedang", occupancy: 180, capacity: 400, bookedToday: 265, updatedAt: "5 menit lalu" },
+    crowd: { level: "sedang", occupancy: 180, capacity: 400, updatedAt: "5 menit lalu" },
     weather: {
       condition: "Cerah Berawan",
       temp: 31,
@@ -109,7 +100,7 @@ export const destinations: Destination[] = [
     description: "Kawah aktif dengan lautan pasir dan sunrise ikonik dari Penanjakan.",
     ticketPrice: 34000,
     rating: 4.7,
-    crowd: { level: "sangat_padat", occupancy: 2850, capacity: 3000, bookedToday: 2960, updatedAt: "1 menit lalu" },
+    crowd: { level: "sangat_padat", occupancy: 2850, capacity: 3000, updatedAt: "1 menit lalu" },
     weather: {
       condition: "Kabut Tebal",
       temp: 9,
@@ -138,7 +129,7 @@ export const destinations: Destination[] = [
     description: "Pura di atas bongkahan karang laut dengan siluet sunset paling difoto di Bali.",
     ticketPrice: 75000,
     rating: 4.6,
-    crowd: { level: "padat", occupancy: 2100, capacity: 3500, bookedToday: 2740, updatedAt: "3 menit lalu" },
+    crowd: { level: "padat", occupancy: 2100, capacity: 3500, updatedAt: "3 menit lalu" },
     weather: { condition: "Cerah", temp: 29, source: "BMKG INA-WIS" },
     facilities: [
       { name: "Parkir Mobil", price: 10000, unit: "/mobil" },
@@ -161,7 +152,7 @@ export const destinations: Destination[] = [
     description: "Gugusan karst hijau di atas laut biru — surga tersembunyi di ujung timur Nusantara.",
     ticketPrice: 500000,
     rating: 4.95,
-    crowd: { level: "sepi", occupancy: 42, capacity: 200, bookedToday: 78, updatedAt: "8 menit lalu" },
+    crowd: { level: "sepi", occupancy: 42, capacity: 200, updatedAt: "8 menit lalu" },
     weather: { condition: "Cerah", temp: 30, source: "BMKG INA-WIS" },
     facilities: [
       { name: "Boat Charter", price: 3500000, unit: "/hari" },
@@ -184,7 +175,7 @@ export const destinations: Destination[] = [
     description: "Danau kawah belerang berwarna toska di kaki Gunung Patuha.",
     ticketPrice: 28000,
     rating: 4.4,
-    crowd: { level: "sedang", occupancy: 640, capacity: 1500, bookedToday: 910, updatedAt: "4 menit lalu" },
+    crowd: { level: "sedang", occupancy: 640, capacity: 1500, updatedAt: "4 menit lalu" },
     weather: {
       condition: "Kabut Ringan",
       temp: 16,
@@ -222,55 +213,3 @@ export const crowdMeta: Record<
 
 export const formatIDR = (n: number) =>
   new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
-
-export type QuotaStatus = {
-  remaining: number;
-  pct: number;
-  level: "aman" | "terbatas" | "hampir_penuh" | "penuh";
-  label: string;
-  message: string;
-};
-
-/** Sisa kuota wisatawan hari ini = kapasitas harian (input pengelola) - total booking hari ini */
-export const quotaStatus = (bookedToday: number, capacity: number): QuotaStatus => {
-  const remaining = Math.max(0, capacity - bookedToday);
-  const pct = capacity ? Math.round((bookedToday / capacity) * 100) : 0;
-  if (remaining === 0)
-    return {
-      remaining,
-      pct,
-      level: "penuh",
-      label: "Kuota Penuh",
-      message: "Kuota wisatawan hari ini sudah penuh. Silakan pilih tanggal lain atau destinasi terdekat.",
-    };
-  if (pct >= 90)
-    return {
-      remaining,
-      pct,
-      level: "hampir_penuh",
-      label: "Hampir Penuh",
-      message: `Tersisa ${remaining.toLocaleString("id-ID")} kuota lagi untuk hari ini — segera booking sebelum habis.`,
-    };
-  if (pct >= 70)
-    return {
-      remaining,
-      pct,
-      level: "terbatas",
-      label: "Kuota Terbatas",
-      message: `Sisa kuota hari ini ${remaining.toLocaleString("id-ID")} wisatawan dari kapasitas ${capacity.toLocaleString("id-ID")}.`,
-    };
-  return {
-    remaining,
-    pct,
-    level: "aman",
-    label: "Kuota Tersedia",
-    message: `Sisa kuota hari ini ${remaining.toLocaleString("id-ID")} dari ${capacity.toLocaleString("id-ID")} wisatawan.`,
-  };
-};
-
-export const quotaMeta: Record<QuotaStatus["level"], { bg: string; ring: string; text: string }> = {
-  aman: { bg: "bg-success/10", ring: "ring-success/30", text: "text-success" },
-  terbatas: { bg: "bg-brand-accent/10", ring: "ring-brand-accent/30", text: "text-brand-accent" },
-  hampir_penuh: { bg: "bg-warn/15", ring: "ring-warn/40", text: "text-warn" },
-  penuh: { bg: "bg-destructive/10", ring: "ring-destructive/40", text: "text-destructive" },
-};
