@@ -46,6 +46,7 @@ function DestDetail() {
     weatherNote?: string;
     facilities?: Destination["facilities"];
     menu?: Destination["menu"];
+    bookingsSummary?: { total: number; paid: number; pending: number; revenue: number };
     updatedAt?: string;
   }>(null);
 
@@ -60,6 +61,7 @@ function DestDetail() {
       ...base.crowd,
       capacity: override?.capacity ?? base.crowd.capacity,
       occupancy: override?.occupancy ?? base.crowd.occupancy,
+      bookedToday: override?.bookingsSummary?.total ?? base.crowd.bookedToday,
       updatedAt: override?.updatedAt
         ? new Date(override.updatedAt).toLocaleTimeString("id-ID")
         : base.crowd.updatedAt,
@@ -80,6 +82,7 @@ function DestDetail() {
         : base.weather.warning,
     },
   };
+
 
   useEffect(() => {
     let alive = true;
