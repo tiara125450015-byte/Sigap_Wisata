@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useRouter, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SigapLayout } from "@/components/SigapLayout";
-import { crowdMeta, destinations, formatIDR, type Destination } from "@/lib/mock-data";
+import { crowdMeta, destinations, formatIDR, quotaMeta, quotaStatus, type Destination } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
