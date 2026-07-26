@@ -240,15 +240,20 @@ function DestDetail() {
                 </div>
                 <div className="mt-1 text-2xl font-bold">{formatIDR(d.ticketPrice)}</div>
                 <div className="text-xs text-muted-foreground">/ orang · harga resmi</div>
+                <div className={`mt-1 text-xs font-semibold ${qm.text}`}>
+                  Sisa kuota hari ini: {quota.remaining.toLocaleString("id-ID")} orang
+                </div>
                 <Button
+                  disabled={quota.remaining === 0}
                   className="mt-3 w-full bg-brand text-brand-foreground hover:bg-brand/90"
                   onClick={() => {
                     setTicket(null);
                     setOpen(true);
                   }}
                 >
-                  Pesan Sekarang
+                  {quota.remaining === 0 ? "Kuota Hari Ini Penuh" : "Pesan Sekarang"}
                 </Button>
+
               </div>
             </div>
 
