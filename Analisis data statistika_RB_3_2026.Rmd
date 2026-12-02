@@ -1,0 +1,177 @@
+---
+title: "Kelompok 3"
+author: "Tiara Amelia"
+date: "2026-12-02"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+# 1. Persiapan paket dan data
+
+
+
+pkgs <- c("readxl", "dplyr", "ggplot2", "car", "lmtest", "sandwich", "FSA")
+missing_pkgs <- pkgs[!pkgs %in% installed.packages()[, "Package"]]
+if (length(missing_pkgs) > 0) {
+  install.packages(missing_pkgs)
+}
+
+library(readxl)
+library(dplyr)
+library(ggplot2)
+library(car)       # VIF, Levene
+library(lmtest)    # Breusch-Pagan, coeftest
+library(sandwich)  # robust standard error
+library(FSA)       # uji post hoc Dunn
+
+library(readxl)
+library(dplyr)
+library(ggplot2)
+library(lmtest)    # coeftest, coefci
+library(sandwich)  # galat baku robust HC3
+library(FSA)       # uji lanjut Dunn
+
+Data_uji_clean_drop <- read_excel("C:/Users/User/Downloads/Data_uji_clean_drop.xlsx")
+df <- Data_uji_clean_drop
+
+df <- df %>%
+  rename(jam_belajar = Jam_Belajar_Per_Minggu,
+         jarak       = Jarak_Kampus,
+         tinggal     = Jenis_Tempat_Tinggal,
+         organisasi  = Keterlibatan_Organisasi) %>%
+  mutate(
+    # jarak diperlakukan sebagai kategori; referensi regresi: "< 1 km"
+    jarak = factor(jarak,
+                   levels = c("< 1 km", "1 km - 2 km", "2 km - 3 km",
+                              "3 km - 4 km", "> 5 km")),
+    # referensi regresi: Kos
+    tinggal = relevel(factor(tinggal), ref = "Kos"),
+    # referensi regresi: Tidak Aktif
+    organisasi = relevel(factor(organisasi), ref = "Tidak Aktif")
+  )
+
+nrow(df)
+
+
+# 2. Statistik deskriptif -----------------------------------
+summary(df$jam_belajar)
+sd(df$jam_belajar)
+
+table(df$jarak)
+table(df$tinggal)
+table(df$organisasi)
+
+df %>% group_by(jarak)      %>% summarise(n = n(), rerata = mean(jam_belajar), median = median(jam_belajar))
+df %>% group_by(tinggal)    %>% summarise(n = n(), rerata = mean(jam_belajar), median = median(jam_belajar))
+df %>% group_by(organisasi) %>% summarise(n = n(), rerata = mean(jam_belajar), median = median(jam_belajar))
+
+
+# 3. Visualisasi --------------------------------------------
+# Boxplot dipotong di 50 jam agar terbaca (hapus coord_... kalau mau skala penuh)
+ggplot(df, aes(jam_belajar)) +
+  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
+  labs(title = "Distribusi jam belajar per minggu", x = "Jam belajar", y = "Frekuensi")
+
+ggplot(df, aes(jarak, jam_belajar)) +
+  geom_boxplot(fill = "lightblue") +
+  coord_cartesian(ylim = c(0, 50)) +
+  labs(title = "Jam belajar menurut jarak ke kampus", x = "Jarak", y = "Jam belajar")
+
+ggplot(df, aes(reorder(tinggal, jam_belajar, median), jam_belajar)) +
+  geom_boxplot(fill = "lightgreen") +
+  coord_flip(ylim = c(0, 50)) +
+  labs(title = "Jam belajar menurut jenis tempat tinggal", x = "", y = "Jam belajar")
+
+ggplot(df, aes(reorder(organisasi, jam_belajar, median), jam_belajar)) +
+  geom_boxplot(fill = "khaki") +
+  coord_flip(ylim = c(0, 50)) +
+  labs(title = "Jam belajar menurut keterlibatan organisasi", x = "", y = "Jam belajar")
+
+
+# 4. Uji normalitas (alasan memakai statistika nonparametrik)
+shapiro.test(df$jam_belajar)   # p < 0,05 -> tidak normal
+
+
+# 5. Metode 1: Kruskal-Wallis + Dunn ------------------------
+kruskal.test(jam_belajar ~ jarak,      data = df)
+kruskal.test(jam_belajar ~ tinggal,    data = df)
+kruskal.test(jam_belajar ~ organisasi, data = df)
+
+# Ukuran efek (epsilon kuadrat) untuk tempat tinggal
+kw <- kruskal.test(jam_belajar ~ tinggal, data = df)
+kw$statistic / (nrow(df) - 1)
+
+# Uji lanjut Dunn, hanya untuk tempat tinggal (yang signifikan); pakai kolom P.adj
+dunnTest(jam_belajar ~ tinggal, data = df, method = "bonferroni")
+
+
+# 6. Metode 2: Regresi linear berganda ----------------------
+m1 <- lm(jam_belajar ~ jarak + tinggal + organisasi, data = df)
+summary(m1)
+
+# Inferensi dengan galat baku robust HC3
+coeftest(m1, vcov = vcovHC(m1, type = "HC3"))
+coefci(m1, vcov. = vcovHC(m1, type = "HC3"))   # selang kepercayaan 95%
+
+```
+
+```{r}
+# TAMBAHAN: menampilkan p-value
+
+# Fungsi bantu format p-value
+fmt_p <- function(p) ifelse(p < 0.001, "< 0,001", formatC(p, format = "f", digits = 4))
+
+#  Shapiro-Wilk 
+sw <- shapiro.test(df$jam_belajar)
+cat("\nShapiro-Wilk: W =", round(sw$statistic, 4),
+    "| p-value =", fmt_p(sw$p.value), "\n")
+
+# Ringkasan p-value Kruskal-Wallis 
+kw_jarak      <- kruskal.test(jam_belajar ~ jarak,      data = df)
+kw_tinggal    <- kruskal.test(jam_belajar ~ tinggal,    data = df)
+kw_organisasi <- kruskal.test(jam_belajar ~ organisasi, data = df)
+
+hasil_kw <- data.frame(
+  Variabel    = c("Jarak kampus", "Jenis tempat tinggal", "Keterlibatan organisasi"),
+  Chi_kuadrat = round(c(kw_jarak$statistic, kw_tinggal$statistic, kw_organisasi$statistic), 4),
+  df          = c(kw_jarak$parameter, kw_tinggal$parameter, kw_organisasi$parameter),
+  p_value     = c(kw_jarak$p.value, kw_tinggal$p.value, kw_organisasi$p.value)
+)
+hasil_kw$p_format  <- fmt_p(hasil_kw$p_value)
+hasil_kw$Keputusan <- ifelse(hasil_kw$p_value < 0.05, "Signifikan", "Tidak signifikan")
+cat("\n=== Ringkasan Kruskal-Wallis ===\n")
+print(hasil_kw, row.names = FALSE)
+
+# Uji lanjut Dunn: tampilkan P.unadj dan P.adj 
+dunn <- dunnTest(jam_belajar ~ tinggal, data = df, method = "bonferroni")
+cat("\n=== Uji lanjut Dunn (tempat tinggal) ===\n")
+print(dunn$res)
+
+# p-value uji F model regresi 
+f   <- summary(m1)$fstatistic
+p_F <- pf(f[1], f[2], f[3], lower.tail = FALSE)
+cat("\nUji F model: F =", round(f[1], 4), "| p-value =", fmt_p(p_F), "\n")
+
+# Tabel regresi dengan galat baku robust HC3 (lengkap dengan p-value dan CI 95%) 
+robust <- coeftest(m1, vcov = vcovHC(m1, type = "HC3"))
+ci     <- coefci(m1, vcov. = vcovHC(m1, type = "HC3"))
+
+tabel_robust <- data.frame(
+  Variabel   = rownames(robust),
+  Estimasi   = robust[, "Estimate"],
+  Galat_baku = robust[, "Std. Error"],
+  t_hitung   = robust[, "t value"],
+  p_value    = robust[, "Pr(>|t|)"],
+  CI_bawah   = ci[, 1],
+  CI_atas    = ci[, 2]
+)
+tabel_robust$p_format   <- fmt_p(tabel_robust$p_value)
+tabel_robust$Signifikan <- ifelse(tabel_robust$p_value < 0.05, "Ya", "Tidak")
+
+cat("\n=== Tabel ringkasan regresi (HC3) ===\n")
+print(tabel_robust, row.names = FALSE, digits = 4)
+```
